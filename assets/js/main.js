@@ -1,7 +1,8 @@
 /* Hacienda Los Volcanes · sitio de muestra. Interacciones.
    - Sin JS o con movimiento reducido: todo visible y estático (sin 3D, pin, rotación ni parallax).
-   - Con movimiento: volcanes en parallax (3 capas) y sol que baja; título revelado por líneas;
-     anillo 3D 360° fijado con scrub (escritorio y móvil); tilt en servicios con puntero fino.
+   - Con movimiento: hero en 4 planos (ilustración con dolly-in, niebla, polvo dorado, texto en z);
+     anillo 3D 360° fijado con scrub (escritorio y móvil); parallax dentro de las tarjetas y en la banda;
+     tilt en servicios con puntero fino.
    - Lenis solo en escritorio con puntero fino, movido por gsap.ticker (un único reloj).
    - Solo se animan transform y opacity. */
 (function () {
@@ -39,20 +40,81 @@
     gsap.ticker.lagSmoothing(0);
   }
 
-  /* Hero: título por líneas, una vez */
-  gsap.timeline({ defaults: { ease: 'power3.out' } })
-    .from('.hero-title .ln > span', { yPercent: 110, duration: 1.1, stagger: 0.12 })
-    .from('.hero-sub, .hero-actions', { y: 18, opacity: 0, duration: 0.8, stagger: 0.1 }, '-=0.6')
-    .from('.sun', { y: 60, opacity: 0, duration: 1.4 }, 0);
+  var hero = document.querySelector('.hero');
+  var mm = gsap.matchMedia();
 
-  /* Hero: parallax de volcanes (atrás lento, delante rápido) y el sol se pone */
-  var heroST = { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true };
-  gsap.timeline({ scrollTrigger: heroST, defaults: { ease: 'none' } })
-    .to('.layer-back', { yPercent: 22 }, 0)
-    .to('.layer-mid', { yPercent: 12 }, 0)
-    .to('.layer-front', { yPercent: 2 }, 0)
-    .to('.sun', { yPercent: 160, xPercent: -40, opacity: 0.35 }, 0)
-    .to('.hero-copy', { yPercent: -18, opacity: 0.2 }, 0);
+  /* Hero: polvo dorado (muchas partículas en escritorio, pocas en móvil); se pausa fuera de pantalla */
+  var dust = document.querySelector('.hero-dust');
+  for (var k = 0, n = desk.matches ? 18 : 5; k < n; k++) {
+    var p = document.createElement('i');
+    p.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (25 + Math.random() * 70).toFixed(1) +
+      '%;--d:' + (6 + Math.random() * 8).toFixed(1) + 's;--s:' + (0.5 + Math.random()).toFixed(2) +
+      ';animation-delay:-' + (Math.random() * 12).toFixed(1) + 's';
+    dust.appendChild(p);
+  }
+  ST.create({ trigger: hero, start: 'top top', end: 'bottom top', onToggle: function (self) { hero.classList.toggle('is-off', !self.isActive); } });
+
+  /* Hero: entrada (una vez) */
+  gsap.timeline({ defaults: { ease: 'power3.out' } })
+    .from('.hero-img', { scale: 1.12, opacity: 0, duration: 2.2, ease: 'power2.out' }, 0)
+    .from('.hero-title .ln > span', { yPercent: 110, duration: 1.1, stagger: 0.12 }, 0.3)
+    .from('.hero-sub, .hero-actions', { y: 18, opacity: 0, duration: 0.8, stagger: 0.1 }, 0.9);
+
+  /* Hero: cada plano a su velocidad + dolly-in; el texto avanza hacia la cámara (z) y se desvanece */
+  gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } })
+    .fromTo('.hero-media', { scale: 1.04 }, { scale: 1.22, yPercent: 6 }, 0)
+    .to('.mist-back', { xPercent: -6, yPercent: -8 }, 0)
+    .to('.mist-front', { xPercent: 8, yPercent: -24, opacity: 0.3 }, 0)
+    .to('.hero-dust', { yPercent: -40 }, 0)
+    .to('.hero-copy', { z: 200, y: -70, opacity: 0 }, 0);
+
+  /* Galería 360°: anillo fijado (pin + scrub). La rotación sigue al scroll; nunca bloquea el gesto vertical. */
+  var panels = gsap.utils.toArray('.rc');
+  var shades = panels.map(function (el) { return el.querySelector('.rc-shade'); });
+  var caps = gsap.utils.toArray('.ring-cap span');
+  var N = panels.length, cur = -1, ringST = null, lastO = [];
+  function sync(prog) {
+    var turn = prog * 360;
+    shades.forEach(function (s, i) {
+      // Paneles laterales y traseros más oscuros (solo opacity)
+      var o = ((1 - Math.cos((i * 360 / N - turn) * Math.PI / 180)) * 0.42).toFixed(2);
+      if (lastO[i] !== o) { lastO[i] = o; s.style.opacity = o; }
+    });
+    var idx = Math.round(prog * N) % N;
+    if (idx !== cur) { if (cur > -1) caps[cur].classList.remove('on'); caps[idx].classList.add('on'); cur = idx; }
+  }
+  function ring(len) {
+    var tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      onUpdate: function () { sync(tl.progress()); },
+      scrollTrigger: { trigger: '.gallery', start: 'top top', end: '+=' + len, pin: true, scrub: 0.8, anticipatePin: 1 }
+    });
+    tl.fromTo('.ring', { rotationY: 0 }, { rotationY: -360 }, 0)
+      .fromTo('.ring-tilt', { rotationX: -12 }, { rotationX: -5 }, 0);
+    ringST = tl.scrollTrigger;
+    sync(0);
+    return function () { ringST = null; shades.forEach(function (s) { s.style.opacity = ''; }); lastO = []; };
+  }
+  mm.add('(min-width: 760px)', function () { return ring('300%'); });
+  mm.add('(max-width: 759px)', function () { return ring('240%'); });
+
+  // Anterior / siguiente: se desplaza hasta el ángulo del panel vecino (el scroll sigue siendo el que manda)
+  function step(dir) {
+    if (!ringST) return;
+    var s = Math.round(ringST.progress * N) + dir;
+    var y = s > N ? ringST.end + 2 : ringST.start + (ringST.end - ringST.start) * Math.max(0, s) / N;
+    if (lenis) lenis.scrollTo(y, { duration: 1.1 }); else window.scrollTo({ top: y, behavior: 'smooth' });
+  }
+  var ui = document.querySelector('.ring-ui');
+  var stage = document.querySelector('.ring-stage');
+  ui.hidden = false;
+  stage.tabIndex = 0;
+  stage.setAttribute('role', 'group');
+  stage.setAttribute('aria-label', 'Galería en anillo. Usa las flechas izquierda y derecha para girarla.');
+  ui.addEventListener('click', function (e) { var b = e.target.closest('.ring-btn'); if (b) step(+b.dataset.dir); });
+  document.querySelector('.gallery').addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+  });
 
   /* Titulares de sección: palabras dentro de máscara, una vez */
   document.querySelectorAll('.reveal-words, .statement-text').forEach(function (el) {
@@ -79,10 +141,13 @@
     });
   });
 
-  /* Servicios: entran una vez */
+  /* Servicios: entran una vez; la ilustración se desplaza dentro del marco */
   gsap.from('.svc', {
     y: 50, opacity: 0, duration: 1, stagger: 0.12, ease: 'power3.out',
     scrollTrigger: { trigger: '.svc-grid', start: 'top 85%', once: true }
+  });
+  gsap.utils.toArray('.svc-media img').forEach(function (img) {
+    gsap.fromTo(img, { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: img.parentNode, start: 'top bottom', end: 'bottom top', scrub: true } });
   });
 
   /* Servicios: tilt 3D sutil solo con puntero fino */
@@ -101,32 +166,8 @@
     });
   }
 
-  /* Galería: anillo 360° fijado; el sello gira al revés para mirar siempre al frente */
-  var cards = gsap.utils.toArray('.rc');
-  var mm = gsap.matchMedia();
-  function ring(len) {
-    var last = [];
-    gsap.timeline({
-      defaults: { ease: 'none' },
-      scrollTrigger: {
-        trigger: '.gallery', start: 'top top', end: '+=' + len, pin: true, scrub: 0.6, anticipatePin: 1,
-        onUpdate: function (self) {
-          // Profundidad: las tarjetas de atrás se atenúan (solo opacity)
-          var turn = self.progress * 360;
-          cards.forEach(function (c, i) {
-            var d = ((i * 60 - turn) % 360 + 540) % 360 - 180;
-            var o = (0.35 + 0.65 * Math.max(0, Math.cos(d * Math.PI / 180))).toFixed(2);
-            if (last[i] !== o) { last[i] = o; c.style.opacity = o; }
-          });
-        }
-      }
-    })
-      .to('.ring', { rotationY: -360 }, 0)
-      .to('.ring-seal', { rotationY: 360 }, 0);
-    return function () { cards.forEach(function (c) { c.style.opacity = ''; }); };
-  }
-  mm.add('(min-width: 760px)', function () { return ring('250%'); });
-  mm.add('(max-width: 759px)', function () { return ring('180%'); });
+  /* Declaración: ilustración en parallax de fondo */
+  gsap.fromTo('.statement-bg', { yPercent: -8 }, { yPercent: 8, ease: 'none', scrollTrigger: { trigger: '.statement', start: 'top bottom', end: 'bottom top', scrub: true } });
 
   /* Declaración: las palabras se encienden con el scroll */
   gsap.fromTo('.statement-text .w', { opacity: 0.18 }, {

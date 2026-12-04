@@ -18,18 +18,23 @@ Mensajes prefijados de WhatsApp (redacción propia): "Hola, quisiera informació
 
 ## Redacción de la muestra (no son hechos del negocio)
 
-- Titular de servicios, textos de las tres tarjetas, "Así podría verse tu galería", "Espacios de ejemplo para sus fotos reales".
+- Titular de servicios, textos de las tres tarjetas, "Así podría verse tu galería".
+- Leyendas del anillo 360° ("Restaurante", "Banquetes", "Hotel", "Jardín", "Celebraciones", "Tu mesa"): describen la ilustración de cada panel, no afirman instalaciones del negocio.
 - Frase de la banda: "Una mesa, un descanso y una celebración, en un solo lugar." Es redacción neutra de la demo; no se atribuye al negocio.
 - "Escríbenos y lo organizamos juntos" y "Dónde encontrarnos".
 
 ## Omitido a propósito (no hay fuente confirmada)
 
-Menú, platos, precios, horario, reseñas, calificaciones, cifras, años, capacidad, habitaciones, amenidades, vistas, redes sociales y nombres de personas. Tampoco se usaron fotos reales ni de stock: cada hueco es un recuadro con ilustración de línea y la etiqueta visible "Foto de ejemplo".
+Menú, platos, precios, horario, reseñas, calificaciones, cifras, años, capacidad, habitaciones, amenidades, vistas, redes sociales y nombres de personas. No se usaron fotos reales ni de stock (ver "Ilustraciones").
 
 No se usó como fuente la carpeta `raw-hotel-sacatepequez-NO-USAR` ni hotelhaciendalosvolcanes.com (otro negocio).
 
 ## Identidad visual
 
 - **El monograma "HV" en sello circular no es un logo oficial.** No se encontró logo público confirmado. Está hecho con los glifos de Cormorant Garamond (convertidos a trazos) para la demo: `assets/img/favicon.svg` y `assets/img/apple-touch-icon.png`, generados con `hacienda-los-volcanes-src/make_icons.py`.
-- Volcanes, ramas e iconos de los recuadros: SVG de línea dibujados para la demo. El icono de WhatsApp es un trazo propio, no el logo oficial.
+- El icono de WhatsApp y las flechas del anillo son trazos propios, no logos oficiales.
 - Paleta y tipografías (Cormorant Garamond, Mulish): propuesta de la demo.
+
+## Ilustraciones
+
+Todas las imágenes de `assets/img/ilustraciones/` (hero-volcanes, hero-volcanes-movil, comedor, banquete, habitacion, jardin, celebracion, mesa, y sus versiones `-480`) fueron **generadas con IA para esta muestra. No son fotos del negocio** ni representan sus instalaciones, vistas o servicios reales. Así se indica en la página: franja superior ("Ilustraciones de ejemplo"), nota junto a la galería y en el pie ("Ilustraciones de muestra, no son fotos del lugar"), y cada `alt` empieza con "Ilustración:". Los originales están en `hacienda-los-volcanes-src/ilustraciones-originales/`.
